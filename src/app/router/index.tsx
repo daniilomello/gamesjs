@@ -10,6 +10,7 @@ import { routes } from './routes';
 const { MemoryGame } = lazyLoad(() => import('@views/pages/MemoryGame'));
 const { Truco } = lazyLoad(() => import('@views/pages/Truco'));
 const { Poker } = lazyLoad(() => import('@views/pages/Poker'));
+const { Solitaire } = lazyLoad(() => import('@views/pages/Solitaire'));
 
 export function Router() {
   return (
@@ -24,6 +25,7 @@ export function Router() {
         <Route path={routes.hangman} element={<Hangman />} />
         <Route path={routes.truco} element={<Truco />} />
         <Route path={routes.poker} element={<Poker />} />
+        <Route path={routes.solitaire} element={<Solitaire />} />
       </Routes>
     </Suspense>
   );
