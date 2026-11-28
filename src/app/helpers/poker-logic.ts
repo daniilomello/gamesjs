@@ -486,15 +486,19 @@ export function leaveTable(state: PokerState): PokerState {
   return { ...state, phase: 'game-over', place: null };
 }
 
+/** Every card in a fixed order: 2 to A of each suit, one suit after the other. */
+const DECK_ORDER = createDeck();
+
 /**
- * Hack: trades one of the player's hole cards for a random card still in the
- * deck. The old card goes back to the deck, so it can still show up later.
+ * Hack: trades one of the player's hole cards for the next card in deck order
+ * (same suit, one rank up; after the ace, the 2 of the next suit) that is
+ * still in the deck. The old card goes back to the deck, so it can still show
+ * up later.
  */
 export function swapHoleCard(
   state: PokerState,
   seat: number,
   cardId: string,
-  random: Random = Math.random,
 ): PokerState {
   const player = state.players[seat];
   const index = player.hand.findIndex((card) => card.id === cardId);
@@ -504,7 +508,12 @@ export function swapHoleCard(
   }
 
   const deck = [...state.deck];
-  const deckIndex = Math.floor(random() * deck.length);
+  const start = DECK_ORDER.findIndex((card) => card.id === cardId);
+  let deckIndex = -1;
+  for (let step = 1; step < DECK_ORDER.length && deckIndex < 0; step += 1) {
+    const next = DECK_ORDER[(start + step) % DECK_ORDER.length];
+    deckIndex = deck.findIndex((card) => card.id === next.id);
+  }
   const hand = [...player.hand];
   [hand[index], deck[deckIndex]] = [deck[deckIndex], hand[index]];
 

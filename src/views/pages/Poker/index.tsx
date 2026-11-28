@@ -16,6 +16,7 @@ import { cn } from '@app/utils';
 import { PokerCard } from '@views/components/poker/PokerCard';
 import { PokerControls } from '@views/components/poker/PokerControls';
 import { PokerGameOver } from '@views/components/poker/PokerGameOver';
+import { PokerHandRankings } from '@views/components/poker/PokerHandRankings';
 import { PokerSetup } from '@views/components/poker/PokerSetup';
 import {
   PokerTable,
@@ -46,6 +47,13 @@ export function Poker() {
     state && human && hasCards && state.board.length >= 3
       ? rankHand([...human.hand, ...state.board])
       : null;
+  // Before the flop only a pocket pair or a high card is possible.
+  const preflopCategory =
+    hasCards && human.hand.length === 2
+      ? Number(human.hand[0].rank === human.hand[1].rank)
+      : null;
+  const activeCategory =
+    hasCards && !human.folded ? (madeHand?.category ?? preflopCategory) : null;
   const nextLevel = state ? handsToNextLevel(state) : null;
   const highlighted = state ? winningCards(state) : new Set<string>();
   const humanWon = !!state && winningSeats(state).has(HUMAN_SEAT);
@@ -181,6 +189,8 @@ export function Poker() {
                 onAction={onAction}
                 onNextHand={onNextHand}
               />
+
+              <PokerHandRankings activeCategory={activeCategory} />
 
               <details className="w-full rounded-xl bg-blue-100 px-4 py-3 text-sm text-gray-100">
                 <summary className="cursor-pointer font-semibold text-white">
