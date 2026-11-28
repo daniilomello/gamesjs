@@ -2,15 +2,24 @@ import { Hash, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 
 import { checkWinner, isBoardFull } from '@app/helpers/tictactoe-logic';
+import { useGameStats, useRecordOnce } from '@app/hooks/use-game-stats';
+import { recordTicTacToeGame, ticTacToeStats } from '@app/stats/tictactoe';
 import { BoardState } from '@app/types';
 import { Board } from '@views/components/Board';
 import { Sidebar } from '@views/components/Sidebar';
+import { StatsPanel } from '@views/components/StatsPanel';
 
 export function TicTacToe() {
   const [board, setBoard] = useState<BoardState>(Array(9).fill(null));
   const winner = checkWinner(board);
   const isDraw = isBoardFull(board);
   const currentPlayer = board.filter(Boolean).length % 2 === 0 ? 'X' : 'O';
+  const [gameNumber, setGameNumber] = useState(0);
+  const stats = useGameStats(ticTacToeStats);
+
+  useRecordOnce(winner || isDraw ? `${gameNumber}` : null, () =>
+    ticTacToeStats.update((prev) => recordTicTacToeGame(prev, winner)),
+  );
 
   function handleClick(index: number) {
     if (board[index] || winner) return;
@@ -25,6 +34,7 @@ export function TicTacToe() {
   }
 
   function handleRestart() {
+    setGameNumber((prev) => prev + 1);
     setBoard(Array(9).fill(null));
   }
 
@@ -60,6 +70,22 @@ export function TicTacToe() {
                 <RotateCcw className="transition-transform duration-500 ease-in-out group-hover:-rotate-180" />
               </button>
             </div>
+          )}
+
+          {stats.played > 0 && (
+            <StatsPanel
+              className="mt-8 bg-blue-200"
+              title="Stats"
+              resetLabel="Reset"
+              confirmReset="Reset all Tic Tac Toe stats?"
+              onReset={ticTacToeStats.reset}
+              items={[
+                { label: 'Games', value: stats.played },
+                { label: 'X wins', value: stats.xWins },
+                { label: 'O wins', value: stats.oWins },
+                { label: 'Draws', value: stats.draws },
+              ]}
+            />
           )}
         </div>
       </main>

@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 
 import { EMOJIS, PAIR_COUNTS } from '@app/constants';
+import { memoryStats, recordMemoryGame } from '@app/stats/memory';
 import { Card, Difficulty } from '@app/types';
 
+import { useRecordOnce } from './use-game-stats';
 import { useTimer } from './use-timer';
 
 export function createShuffledCards(difficulty: Difficulty) {
@@ -29,10 +31,18 @@ export function useMemoryGame(difficulty: Difficulty) {
   const [moves, setMoves] = useState(0);
   const [gameStarted, setGameStarted] = useState(false);
   const [gameCompleted, setGameCompleted] = useState(false);
+  const [gameNumber, setGameNumber] = useState(0);
 
   const { time, resetTime } = useTimer(gameStarted && !gameCompleted);
 
+  useRecordOnce(gameCompleted ? `${gameNumber}` : null, () =>
+    memoryStats.update((stats) =>
+      recordMemoryGame(stats, difficulty, moves, time),
+    ),
+  );
+
   function initializeGame() {
+    setGameNumber((prev) => prev + 1);
     setCards(createShuffledCards(difficulty));
     setFlippedCards([]);
     setMoves(0);

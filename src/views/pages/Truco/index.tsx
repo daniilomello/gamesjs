@@ -20,6 +20,7 @@ import { TrucoManilhas } from '@views/components/truco/TrucoManilhas';
 import { TrucoPrompt } from '@views/components/truco/TrucoPrompt';
 import { TrucoScoreBoard } from '@views/components/truco/TrucoScoreBoard';
 import { TrucoSetup } from '@views/components/truco/TrucoSetup';
+import { TrucoStats } from '@views/components/truco/TrucoStats';
 import { TrucoTable } from '@views/components/truco/TrucoTable';
 
 export function Truco() {
@@ -68,7 +69,10 @@ export function Truco() {
           </motion.div>
 
           {!state || !variant ? (
-            <TrucoSetup onStart={startGame} />
+            <>
+              <TrucoSetup onStart={startGame} />
+              <TrucoStats />
+            </>
           ) : (
             <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-3">
               <div className="flex w-full items-center justify-between gap-2">

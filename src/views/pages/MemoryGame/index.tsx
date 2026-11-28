@@ -3,7 +3,9 @@ import { motion } from 'motion/react';
 import { useState } from 'react';
 
 import { ANIMATIONS } from '@app/constants';
+import { useGameStats } from '@app/hooks/use-game-stats';
 import { useMemoryGame } from '@app/hooks/use-memory-game';
+import { memoryStats } from '@app/stats/memory';
 import { Difficulty } from '@app/types';
 import { formatTime } from '@app/utils/formatTime';
 import { DifficultySelector } from '@views/components/DifficultySelector';
@@ -11,6 +13,41 @@ import { GameBoard } from '@views/components/GameBoard';
 import { GameModal } from '@views/components/GameModal';
 import { ScoreBoard } from '@views/components/ScoreBoard';
 import { Sidebar } from '@views/components/Sidebar';
+import { StatsPanel } from '@views/components/StatsPanel';
+
+const LEVELS: { id: Difficulty; label: string }[] = [
+  { id: 'easy', label: 'Easy' },
+  { id: 'medium', label: 'Medium' },
+  { id: 'hard', label: 'Hard' },
+];
+
+function MemoryStats() {
+  const stats = useGameStats(memoryStats);
+  const played = LEVELS.some(({ id }) => stats[id].completed > 0);
+
+  if (!played) return null;
+
+  return (
+    <StatsPanel
+      className="max-w-xl"
+      title="Best scores"
+      resetLabel="Reset"
+      confirmReset="Reset all Memory Game stats?"
+      onReset={memoryStats.reset}
+      items={LEVELS.map(({ id, label }) => {
+        const { completed, bestMoves, bestTime } = stats[id];
+
+        return {
+          label: `${label} · ${completed} won`,
+          value:
+            bestMoves === null || bestTime === null
+              ? '—'
+              : `${bestMoves} moves · ${formatTime(bestTime)}`,
+        };
+      })}
+    />
+  );
+}
 
 export function MemoryGame() {
   const [difficulty, setDifficulty] = useState<Difficulty | null>(null);
@@ -48,7 +85,10 @@ export function MemoryGame() {
             />
 
             {!difficulty ? (
-              <DifficultySelector onSelect={setDifficulty} />
+              <>
+                <DifficultySelector onSelect={setDifficulty} />
+                <MemoryStats />
+              </>
             ) : (
               <GameBoard
                 cards={cards}

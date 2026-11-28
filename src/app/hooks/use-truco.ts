@@ -20,6 +20,12 @@ import {
   startHand,
   swapHandCard,
 } from '@app/helpers/truco-logic';
+import { HUMAN_SEAT, HUMAN_TEAM } from '@app/helpers/truco-seats';
+import {
+  recordTrucoHand,
+  recordTrucoMatch,
+  trucoStats,
+} from '@app/stats/truco';
 import {
   TrucoPlayerCount,
   TrucoResponse,
@@ -27,8 +33,9 @@ import {
   TrucoVariantId,
 } from '@app/types/truco';
 
-export const HUMAN_SEAT = 0;
-export const HUMAN_TEAM = 0;
+import { useRecordOnce } from './use-game-stats';
+
+export { HUMAN_SEAT, HUMAN_TEAM };
 
 const DELAYS = {
   botPlay: 900,
@@ -90,6 +97,8 @@ export function useTruco() {
   const [peekPartner, setPeekPartner] = useState(false);
   const [peekAll, setPeekAll] = useState(false);
   const [swapMode, setSwapMode] = useState(false);
+  /** Tells apart matches that reach the same hand number. */
+  const [matchNumber, setMatchNumber] = useState(0);
 
   // Hacks: "P" shows or hides the partner's cards, "O" every card on the
   // table, "S" turns on trading your cards by clicking them.
@@ -128,7 +137,20 @@ export function useTruco() {
 
   const handOver = state?.phase === 'hand-end' || state?.phase === 'game-over';
 
+  useRecordOnce(
+    state && handOver ? `${matchNumber}:${state.handNumber}` : null,
+    () =>
+      state &&
+      trucoStats.update((stats) => {
+        const next = recordTrucoHand(stats, state);
+        return state.phase === 'game-over'
+          ? recordTrucoMatch(next, state)
+          : next;
+      }),
+  );
+
   function startGame(variantId: TrucoVariantId, players: TrucoPlayerCount) {
+    setMatchNumber((prev) => prev + 1);
     setFaceDown(false);
     setState(createGame(variantId, players, dealHand(variantId, players)));
   }

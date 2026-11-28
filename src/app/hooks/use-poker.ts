@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { chooseBotAction } from '@app/helpers/poker-ai';
+import { POKER_MODES } from '@app/helpers/poker-cards';
 import {
   applyAction,
   createGame,
@@ -12,12 +13,15 @@ import {
   swapHoleCard,
 } from '@app/helpers/poker-logic';
 import { HUMAN_SEAT } from '@app/helpers/poker-seats';
+import { pokerStats, recordPokerGame, recordPokerHand } from '@app/stats/poker';
 import {
   PokerAction,
   PokerModeId,
   PokerPlayerCount,
   PokerState,
 } from '@app/types/poker';
+
+import { useRecordOnce } from './use-game-stats';
 
 const DELAYS = {
   botAction: 850,
@@ -65,6 +69,8 @@ export function usePoker() {
   const [state, setState] = useState<PokerState | null>(null);
   const [peekAll, setPeekAll] = useState(false);
   const [swapMode, setSwapMode] = useState(false);
+  /** Tells apart games that reach the same hand number. */
+  const [gameNumber, setGameNumber] = useState(0);
 
   // Hacks: "O" shows or hides every card on the table, "S" turns on trading
   // your cards by clicking them.
@@ -100,7 +106,18 @@ export function usePoker() {
     return () => clearTimeout(timer);
   }, [state]);
 
+  useRecordOnce(
+    state?.phase === 'hand-end' ? `${gameNumber}:${state.handNumber}` : null,
+    () => state && pokerStats.update((stats) => recordPokerHand(stats, state)),
+  );
+
+  useRecordOnce(
+    state?.phase === 'game-over' ? `${gameNumber}` : null,
+    () => state && pokerStats.update((stats) => recordPokerGame(stats, state)),
+  );
+
   function startGame(modeId: PokerModeId, players: PokerPlayerCount) {
+    setGameNumber((prev) => prev + 1);
     setState(createGame(modeId, players));
   }
 
@@ -110,6 +127,16 @@ export function usePoker() {
   }
 
   function quitGame() {
+    // Walking away from a cash game counts as leaving the table with what you have.
+    const leavingCash =
+      !!state &&
+      POKER_MODES[state.modeId].rebuy &&
+      state.phase !== 'game-over' &&
+      (state.handNumber > 1 || state.phase === 'hand-end');
+    if (leavingCash) {
+      pokerStats.update((stats) => recordPokerGame(stats, state));
+    }
+
     setState(null);
   }
 

@@ -18,6 +18,7 @@ import { PokerControls } from '@views/components/poker/PokerControls';
 import { PokerGameOver } from '@views/components/poker/PokerGameOver';
 import { PokerHandRankings } from '@views/components/poker/PokerHandRankings';
 import { PokerSetup } from '@views/components/poker/PokerSetup';
+import { PokerStats } from '@views/components/poker/PokerStats';
 import {
   PokerTable,
   winningCards,
@@ -77,7 +78,10 @@ export function Poker() {
           </motion.div>
 
           {!state || !mode || !human ? (
-            <PokerSetup onStart={startGame} />
+            <>
+              <PokerSetup onStart={startGame} />
+              <PokerStats />
+            </>
           ) : (
             <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-3">
               <div className="flex w-full items-center justify-between gap-2">

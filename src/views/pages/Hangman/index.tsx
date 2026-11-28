@@ -2,11 +2,15 @@ import { PersonStanding } from 'lucide-react';
 import { motion } from 'motion/react';
 
 import { ANIMATIONS } from '@app/constants';
+import { useGameStats } from '@app/hooks/use-game-stats';
 import { useHangman } from '@app/hooks/use-hangman';
+import { hangmanStats } from '@app/stats/hangman';
+import { winRate } from '@app/stats/record';
 import { GameModalHangman } from '@views/components/GameModalHangman';
 import { HangmanFigure } from '@views/components/HangmanFigure';
 import { Keyboard } from '@views/components/Keyboard';
 import { Sidebar } from '@views/components/Sidebar';
+import { StatsPanel } from '@views/components/StatsPanel';
 import { WordDisplay } from '@views/components/WordDisplay';
 
 export function Hangman() {
@@ -19,6 +23,8 @@ export function Hangman() {
     gameStatus,
     selectWord,
   } = useHangman();
+  const { words, flawless } = useGameStats(hangmanStats);
+  const rate = winRate(words);
 
   return (
     <div className="flex">
@@ -54,6 +60,27 @@ export function Hangman() {
               guessedLetters={guessedLetters}
               onGuessLetter={onGuessLetter}
             />
+
+            {words.played > 0 && (
+              <StatsPanel
+                className="max-w-xl"
+                title="Stats"
+                resetLabel="Reset"
+                confirmReset="Reset all Hangman stats?"
+                onReset={hangmanStats.reset}
+                items={[
+                  { label: 'Words', value: words.played },
+                  { label: 'Guessed', value: words.wins },
+                  {
+                    label: 'Win rate',
+                    value: rate === null ? '—' : `${rate}%`,
+                  },
+                  { label: 'Streak', value: words.streak },
+                  { label: 'Best streak', value: words.bestStreak },
+                  { label: 'Flawless', value: flawless },
+                ]}
+              />
+            )}
 
             <GameModalHangman
               gameStatus={gameStatus}

@@ -1,6 +1,9 @@
 import { SUIT_SYMBOLS } from '@app/helpers/truco-variants';
 import { TrucoCard, TrucoPlayerCount } from '@app/types/truco';
 
+export const HUMAN_SEAT = 0;
+export const HUMAN_TEAM = 0;
+
 export type SeatPosition = 'bottom' | 'right' | 'top' | 'left';
 
 /** Seats are numbered in playing order (counterclockwise), starting at the human. */
