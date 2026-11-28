@@ -48,6 +48,8 @@ export type TrucoVariant = {
 export type TrucoDeal = {
   hands: TrucoCard[][];
   vira: TrucoCard | null;
+  /** Cards left after dealing the hands and the vira. */
+  deck: TrucoCard[];
 };
 
 export type TrucoPlay = {
@@ -96,6 +98,8 @@ export type TrucoState = {
   starter: number;
   hands: TrucoCard[][];
   vira: TrucoCard | null;
+  /** Cards nobody got this hand. */
+  deck: TrucoCard[];
   turn: number;
   trick: TrucoPlay[];
   /** Seat that won the trick on the table, `null` while it is open or when it tied. */

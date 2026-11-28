@@ -18,6 +18,7 @@ import {
   playCard,
   respondTruco,
   startHand,
+  swapHandCard,
 } from '@app/helpers/truco-logic';
 import {
   TrucoPlayerCount,
@@ -88,14 +89,16 @@ export function useTruco() {
   const [faceDown, setFaceDown] = useState(false);
   const [peekPartner, setPeekPartner] = useState(false);
   const [peekAll, setPeekAll] = useState(false);
+  const [swapMode, setSwapMode] = useState(false);
 
-  // Hacks: "P" shows or hides the partner's cards, "O" every card on the table.
+  // Hacks: "P" shows or hides the partner's cards, "O" every card on the
+  // table, "S" turns on trading your cards by clicking them.
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.ctrlKey || event.metaKey || event.altKey || event.repeat)
         return;
       const key = event.key.toLowerCase();
-      if (key !== 'p' && key !== 'o') return;
+      if (key !== 'p' && key !== 'o' && key !== 's') return;
 
       const target = event.target as HTMLElement | null;
       if (
@@ -105,7 +108,8 @@ export function useTruco() {
       }
 
       if (key === 'p') setPeekPartner((prev) => !prev);
-      else setPeekAll((prev) => !prev);
+      else if (key === 'o') setPeekAll((prev) => !prev);
+      else setSwapMode((prev) => !prev);
     }
 
     window.addEventListener('keydown', onKeyDown);
@@ -121,6 +125,8 @@ export function useTruco() {
     const timer = setTimeout(() => setState(step.run()), step.delay);
     return () => clearTimeout(timer);
   }, [state]);
+
+  const handOver = state?.phase === 'hand-end' || state?.phase === 'game-over';
 
   function startGame(variantId: TrucoVariantId, players: TrucoPlayerCount) {
     setFaceDown(false);
@@ -140,6 +146,10 @@ export function useTruco() {
 
     setState(playCard(state, HUMAN_SEAT, cardId, faceDown));
     setFaceDown(false);
+  }
+
+  function onSwapCard(cardId: string) {
+    if (state) setState(swapHandCard(state, HUMAN_SEAT, cardId));
   }
 
   function onCallTruco() {
@@ -165,6 +175,7 @@ export function useTruco() {
     faceDown: faceDown && !!state && isHumanTurn && canPlayFaceDown(state),
     peekPartner: peekPartner && state?.players === 4,
     peekAll,
+    canSwap: swapMode && !!state && !handOver,
     isHumanTurn,
     canCallTruco: !!state && canCallTruco(state, HUMAN_SEAT),
     canFold: !!state && canFold(state, HUMAN_SEAT),
@@ -173,6 +184,7 @@ export function useTruco() {
     restartGame,
     quitGame,
     onPlayCard,
+    onSwapCard,
     onCallTruco,
     onFold,
     onRespond,

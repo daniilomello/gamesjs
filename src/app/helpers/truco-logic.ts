@@ -65,8 +65,9 @@ export function dealHand(
   );
   const vira =
     TRUCO_VARIANTS[variantId].manilha === 'vira' ? deck[players * 3] : null;
+  const rest = deck.slice(players * 3 + (vira ? 1 : 0));
 
-  return { hands, vira };
+  return { hands, vira, deck: rest };
 }
 
 export function getManilhaRank(
@@ -181,6 +182,7 @@ function buildHand(
     starter,
     hands: deal.hands,
     vira: deal.vira,
+    deck: deal.deck,
     turn: starter,
     trick: [],
     trickWinner: null,
@@ -318,6 +320,51 @@ export function playCard(
     // Whoever wins leads the next round; on a tie, whoever tied it does.
     nextLeader: standing.seat ?? standing.lastTop,
     phase: 'round-end',
+  };
+}
+
+/**
+ * Every card of the variant in a fixed order: one suit after the other
+ * (ouros, espadas, copas, paus), each from its weakest rank to its strongest.
+ */
+function deckOrder(variantId: TrucoVariantId): TrucoCard[] {
+  return createDeck(variantId).sort(
+    (a, b) =>
+      TRUCO_SUITS.indexOf(a.suit) - TRUCO_SUITS.indexOf(b.suit) ||
+      TRUCO_RANKS.indexOf(a.rank) - TRUCO_RANKS.indexOf(b.rank),
+  );
+}
+
+/**
+ * Hack: trades a card in the player's hand for the next card in deck order
+ * (same suit, one rank up; after the 3, the weakest card of the next suit)
+ * that nobody got this hand. The old card goes back to the deck.
+ */
+export function swapHandCard(
+  state: TrucoState,
+  seat: number,
+  cardId: string,
+): TrucoState {
+  const index = state.hands[seat].findIndex((card) => card.id === cardId);
+  const handOver = state.phase === 'hand-end' || state.phase === 'game-over';
+  if (handOver || index < 0 || !state.deck.length) return state;
+
+  const order = deckOrder(state.variantId);
+  const start = order.findIndex((card) => card.id === cardId);
+  const deck = [...state.deck];
+  let deckIndex = -1;
+  for (let step = 1; step < order.length && deckIndex < 0; step += 1) {
+    const next = order[(start + step) % order.length];
+    deckIndex = deck.findIndex((card) => card.id === next.id);
+  }
+
+  const hand = [...state.hands[seat]];
+  [hand[index], deck[deckIndex]] = [deck[deckIndex], hand[index]];
+
+  return {
+    ...state,
+    deck,
+    hands: state.hands.map((current, i) => (i === seat ? hand : current)),
   };
 }
 

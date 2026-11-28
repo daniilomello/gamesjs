@@ -11,10 +11,12 @@ import {
 import { cardName } from '@app/helpers/truco-seats';
 import { TRUCO_VARIANTS } from '@app/helpers/truco-variants';
 import { HUMAN_SEAT, useTruco } from '@app/hooks/use-truco';
+import { TrucoCard } from '@app/types/truco';
 import { cn } from '@app/utils';
 import { Sidebar } from '@views/components/Sidebar';
 import { PlayingCard } from '@views/components/truco/PlayingCard';
 import { TrucoGameOver } from '@views/components/truco/TrucoGameOver';
+import { TrucoManilhas } from '@views/components/truco/TrucoManilhas';
 import { TrucoPrompt } from '@views/components/truco/TrucoPrompt';
 import { TrucoScoreBoard } from '@views/components/truco/TrucoScoreBoard';
 import { TrucoSetup } from '@views/components/truco/TrucoSetup';
@@ -26,6 +28,7 @@ export function Truco() {
     faceDown,
     peekPartner,
     peekAll,
+    canSwap,
     isHumanTurn,
     canCallTruco,
     canFold,
@@ -34,6 +37,7 @@ export function Truco() {
     restartGame,
     quitGame,
     onPlayCard,
+    onSwapCard,
     onCallTruco,
     onFold,
     onRespond,
@@ -43,6 +47,11 @@ export function Truco() {
 
   const variant = state ? TRUCO_VARIANTS[state.variantId] : null;
   const blind = !!state && isBlindHand(state) && !peekAll;
+
+  function handCardLabel(card: TrucoCard): string {
+    if (canSwap) return 'Trocar esta carta';
+    return blind ? 'Carta virada' : `Jogar ${cardName(card)}`;
+  }
 
   return (
     <div className="flex">
@@ -98,10 +107,12 @@ export function Truco() {
                     card={card}
                     faceDown={blind}
                     manilha={isManilha(card, state.variantId, state.vira)}
-                    dimmed={faceDown}
-                    disabled={!isHumanTurn}
-                    onClick={() => onPlayCard(card.id)}
-                    label={blind ? 'Carta virada' : `Jogar ${cardName(card)}`}
+                    dimmed={faceDown && !canSwap}
+                    disabled={!canSwap && !isHumanTurn}
+                    onClick={() =>
+                      canSwap ? onSwapCard(card.id) : onPlayCard(card.id)
+                    }
+                    label={handCardLabel(card)}
                   />
                 ))}
               </div>
@@ -141,6 +152,12 @@ export function Truco() {
                   Correr (+{getHandValue(state)} para eles)
                 </button>
               </div>
+
+              <TrucoManilhas
+                variantId={state.variantId}
+                vira={state.vira}
+                hand={blind ? [] : state.hands[HUMAN_SEAT]}
+              />
 
               <details className="w-full rounded-xl bg-blue-100 px-4 py-3 text-sm text-gray-100">
                 <summary className="cursor-pointer font-semibold text-white">
